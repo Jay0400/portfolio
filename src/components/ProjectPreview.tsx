@@ -1,9 +1,9 @@
 import Image from "next/image";
-import type { Project } from "@/data/portfolio";
+import type { CaseStudy } from "@/data/portfolio";
 
 // Shows the real screenshot when `preview` is set in portfolio.ts,
 // otherwise a clean architecture card drawn from the project's flow.
-export default function ProjectPreview({ project, compact = false }: { project: Project; compact?: boolean }) {
+export default function ProjectPreview({ project, compact = false }: { project: CaseStudy; compact?: boolean }) {
   if (project.preview) {
     return (
       <div className="relative size-full overflow-hidden bg-surface">

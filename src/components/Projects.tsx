@@ -124,7 +124,8 @@ export default function Projects() {
 
       <CaseStudyDrawer
         project={openIndex === null ? null : projects[openIndex]}
-        index={openIndex ?? 0}
+        kicker={`Project · ${String((openIndex ?? 0) + 1).padStart(2, "0")}`}
+        meta={openIndex === null ? undefined : statusText(projects[openIndex])}
         onClose={close}
       />
     </>

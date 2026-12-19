@@ -1,5 +1,7 @@
+import Capabilities from "@/components/Capabilities";
 import Experience from "@/components/Experience";
 import Footer from "@/components/Footer";
+import Hobbies from "@/components/Hobbies";
 import Projects from "@/components/Projects";
 import Section from "@/components/Section";
 import Sidebar from "@/components/Sidebar";
@@ -30,14 +32,20 @@ export default function Home() {
                 ))}
               </div>
             </Section>
-            <Section id="experience" label="Experience" index={2}>
+            <Section id="capabilities" label="What I do" index={2}>
+              <Capabilities />
+            </Section>
+            <Section id="experience" label="Experience" index={3}>
               <Experience />
             </Section>
-            <Section id="projects" label="Projects" index={3}>
+            <Section id="projects" label="Projects" index={4}>
               <Projects />
             </Section>
-            <Section id="stack" label="Stack" index={4}>
+            <Section id="stack" label="Stack" index={5}>
               <Stack />
+            </Section>
+            <Section id="hobbies" label="Off the keyboard" index={6}>
+              <Hobbies />
             </Section>
             <Footer />
           </main>

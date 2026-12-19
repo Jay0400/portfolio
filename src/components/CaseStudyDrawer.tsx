@@ -3,22 +3,20 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, Lock, X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
-import type { Project } from "@/data/portfolio";
+import type { CaseStudy } from "@/data/portfolio";
 import { lockScroll } from "@/lib/scroll";
 import { GitHubIcon } from "./icons";
 import ProjectPreview from "./ProjectPreview";
 
-function statusText(project: Project) {
-  return project.statusNote ? `${project.status} · ${project.statusNote}` : project.status;
-}
-
 export default function CaseStudyDrawer({
   project,
-  index,
+  kicker,
+  meta,
   onClose,
 }: {
-  project: Project | null;
-  index: number;
+  project: CaseStudy | null;
+  kicker: string;
+  meta?: string;
   onClose: () => void;
 }) {
   const reduce = useReducedMotion();
@@ -88,7 +86,7 @@ export default function CaseStudyDrawer({
           >
             <div className="flex items-center justify-between border-b border-white/8 px-6 py-4 sm:px-8">
               <span className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
-                Case study · {String(index + 1).padStart(2, "0")}
+                {kicker}
               </span>
               <button
                 ref={closeRef}
@@ -107,7 +105,12 @@ export default function CaseStudyDrawer({
               </h2>
               <p className="mt-2 text-ink-2">{project.tagline}</p>
               <p className="mt-4 font-mono text-xs uppercase tracking-wide text-muted">
-                {project.category} <span className="mx-1.5">/</span> {statusText(project)}
+                {project.category}
+                {meta && (
+                  <>
+                    <span className="mx-1.5">/</span> {meta}
+                  </>
+                )}
               </p>
 
               <div className="mt-8 aspect-[16/10] overflow-hidden rounded-xl border border-white/8">
@@ -117,6 +120,18 @@ export default function CaseStudyDrawer({
               <DrawerBlock title="Problem">
                 <p>{project.problem}</p>
               </DrawerBlock>
+
+              {project.results && (
+                <dl className="mt-10 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-white/8 bg-white/8">
+                  {project.results.map((r) => (
+                    <div key={r.label} className="bg-bg px-4 py-5">
+                      <dt className="sr-only">{r.label}</dt>
+                      <dd className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{r.value}</dd>
+                      <dd className="mt-1 text-xs leading-snug text-ink-2">{r.label}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
 
               <DrawerBlock title="Architecture flow">
                 <ol className="space-y-4">

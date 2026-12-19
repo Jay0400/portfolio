@@ -1,5 +1,5 @@
 // Every piece of personal, experience and project content lives in this file.
-// To add a screenshot: drop it in public/previews/ and set `preview: "/previews/<file>.png"` on the project.
+// To add a screenshot: drop it in public/previews/ and set `preview: "/previews/<file>.png"` on a case study.
 
 export type ProjectStatus = "In Development" | "Live Repo" | "Active Build";
 
@@ -8,29 +8,57 @@ export interface FlowStep {
   detail: string;
 }
 
-export interface Project {
+export interface Metric {
+  value: string;
+  label: string;
+}
+
+// Shared shape for anything that opens in the case-study drawer.
+export interface CaseStudy {
   slug: string;
   name: string;
   tagline: string;
   category: string;
-  status: ProjectStatus;
-  statusNote?: string;
   repo?: string;
   repoNote?: string;
   preview?: string;
   problem: string;
   flow: FlowStep[];
+  results?: Metric[];
   highlights: string[];
   stack: string[];
+}
+
+export interface Project extends CaseStudy {
+  status: ProjectStatus;
+  statusNote?: string;
+}
+
+export interface RolePoint {
+  heading?: string;
+  text: string;
+  caseStudy?: CaseStudy;
 }
 
 export interface Role {
   title: string;
   company: string;
   period: string;
-  summary?: string;
-  points: { heading?: string; text: string }[];
+  points: RolePoint[];
   tags: string[];
+}
+
+export interface Capability {
+  title: string;
+  icon: "agents" | "search" | "shield" | "enterprise";
+  description: string;
+  tools: string[];
+}
+
+export interface Hobby {
+  title: string;
+  icon: "football" | "valorant" | "singing" | "guitar";
+  description: string;
 }
 
 export interface StackGroup {
@@ -54,9 +82,148 @@ export const profile = {
 };
 
 export const about: string[] = [
-  "I'm an AI engineer with three years in software, the last 1.5+ of them shipping production GenAI and LLM systems at AlgoLeap Technologies. Most of my work is forward-deployed: I sit close to enterprise teams, learn how their data and rules actually work, and turn that into systems they can run, like an EU PPWR compliance platform that maps SAP S/4HANA and Oracle NetSuite schemas onto regulatory requirements.",
-  "Lately my focus is AI security and governance: PII guardrails, prompt-injection defence, supply-chain audits of the software we deploy, and threat models that hold up to an InfoSec review. I hold an MCA (7.8 CGPA) and a BCA (7.5 CGPA) from Graphic Era Hill University. Away from the keyboard I play football, queue up Valorant, and sing with a guitar.",
+  "I'm an AI engineer from Nainital, now based in Hyderabad, with three years in software. I started out building apps and websites, a cross-platform Flutter delivery app and custom WordPress plugins, and that habit of shipping things people actually use came with me into AI. For the last 1.5+ years I've built production GenAI and LLM systems at AlgoLeap Technologies.",
+  "Most of my work is forward-deployed. I sit close to enterprise teams, learn how their data and rules really work, and connect AI to the systems they already run: SAP S/4HANA, Oracle NetSuite, Salesforce and DocuSign. I care about proof over promises, so I measure what I build with accuracy benchmarks, coverage numbers and tests that show a control actually works.",
+  "Lately my focus is AI security and governance: PII guardrails, prompt-injection defence, supply-chain audits of the software we deploy, and threat models that hold up to an InfoSec review. I hold an MCA (7.8 CGPA) and a BCA (7.5 CGPA) from Graphic Era Hill University. Outside work I'm building Regulars, my own take on restaurant discovery for India.",
 ];
+
+export const capabilities: Capability[] = [
+  {
+    title: "Agentic AI systems",
+    icon: "agents",
+    description:
+      "Multi-agent pipelines that split hard work across specialised agents, with typed hand-offs, confidence gates and a person in the loop where it matters.",
+    tools: ["LangGraph", "CrewAI", "MCP", "Pydantic", "Vision LLMs"],
+  },
+  {
+    title: "RAG & semantic search",
+    icon: "search",
+    description:
+      "Retrieval that finds the right source and cites it: hybrid BM25 + vector search, clustering of messy text, and evaluation to prove it works.",
+    tools: ["ChromaDB", "FAISS", "pgvector", "HDBSCAN", "RAGAS"],
+  },
+  {
+    title: "AI security & governance",
+    icon: "shield",
+    description:
+      "Guardrails and evidence for AI that has to pass an InfoSec review: PII masking, prompt-injection defence, supply-chain audits and threat models.",
+    tools: ["Presidio", "Trivy", "Syft", "cosign", "STRIDE", "OWASP LLM Top 10"],
+  },
+  {
+    title: "Enterprise delivery",
+    icon: "enterprise",
+    description:
+      "Forward-deployed engineering: connecting AI to ERPs and business systems, and shipping it as tested, containerised services.",
+    tools: ["SAP S/4HANA", "Oracle NetSuite", "Salesforce", "DocuSign", "FastAPI", "Docker"],
+  },
+];
+
+const gatewayCase: CaseStudy = {
+  slug: "ai-gateway-security",
+  name: "Enterprise AI Gateway Security",
+  tagline: "Security and governance for an enterprise AI gateway",
+  category: "AlgoLeap · AI Security",
+  repoNote: "Client work: code and evidence are confidential",
+  problem:
+    "A regulated enterprise wanted every AI request to pass through one gateway, and its InfoSec team needed proof, not promises, that each security control on that path works. My role was to test each stage, show the evidence, and say plainly where a control falls short.",
+  flow: [
+    { label: "Identify", detail: "Who is calling, through keys scoped to each team" },
+    { label: "Authorise", detail: "Which models, budgets and rate limits apply" },
+    { label: "Inspect input", detail: "PII masking and prompt-injection checks" },
+    { label: "Route", detail: "Only to approved models" },
+    { label: "Inspect output", detail: "PII and policy checks on the reply" },
+    { label: "Record", detail: "Audit log of every request" },
+  ],
+  highlights: [
+    "Input and output PII guardrails with Microsoft Presidio plus custom regex recognisers.",
+    "Supply-chain audit of the container images and Helm chart: Trivy vulnerability and secret scans, Syft SBOMs and cosign signature checks, triaged into a findings register and a clearance decision.",
+    "A v1 STRIDE threat model with each threat traced to a test and its evidence.",
+    "Access control, key management, rate limits, budgets, the kill switch and audit logging each proven with a recorded test.",
+  ],
+  stack: ["Microsoft Presidio", "Trivy", "Syft", "cosign", "Helm", "Docker", "STRIDE", "OWASP LLM Top 10"],
+};
+
+const ppwrCase: CaseStudy = {
+  slug: "eu-ppwr-platform",
+  name: "EU PPWR Compliance Platform",
+  tagline: "Packaging compliance for EU Regulation 2025/40",
+  category: "AlgoLeap · Forward-deployed",
+  repoNote: "Client work: code is confidential",
+  problem:
+    "The EU Packaging and Packaging Waste Regulation (2025/40) makes producers prove, product by product, that their packaging complies. The data needed lives across ERPs in different shapes, and mapping it by hand across thousands of SKUs does not scale.",
+  flow: [
+    { label: "ERP data in", detail: "SAP S/4HANA (IDoc) and Oracle NetSuite (REST)" },
+    { label: "LLM schema mapping", detail: "Claude Sonnet maps ERP columns to the compliance model" },
+    { label: "Rules engine", detail: "Six compliance pillars evaluated in under 2 seconds" },
+    { label: "Dossiers", detail: "Annex VII / VIII documents signed through DocuSign" },
+    { label: "EPR tracking", detail: "Producer responsibility across 27 countries" },
+  ],
+  results: [
+    { value: "<2s", label: "Six-pillar compliance check" },
+    { value: "10", label: "Platform modules" },
+    { value: "27", label: "Countries tracked for EPR" },
+  ],
+  highlights: [
+    "Solo-architected the platform and forward-deployed it with the client's team.",
+    "LLM-driven schema and column mapping replaced manual mapping across thousands of SKUs.",
+    "Signed compliance dossiers are generated automatically instead of assembled by hand.",
+  ],
+  stack: ["Python", "Claude Sonnet", "SAP S/4HANA", "Oracle NetSuite", "DocuSign", "FastAPI"],
+};
+
+const leaseCase: CaseStudy = {
+  slug: "lease-extraction",
+  name: "Multi-Agent Lease Extraction",
+  tagline: "Structured data from 100+ kinds of lease document",
+  category: "AlgoLeap · Agentic AI",
+  repoNote: "Client work: code is confidential",
+  problem:
+    "Leases arrive in more than a hundred layouts, and abstracting the key terms by hand is slow and error-prone. One big prompt could not cope with that variety, so the work is split across specialised agents.",
+  flow: [
+    { label: "Lease document", detail: "Any of 100+ document types" },
+    { label: "Supervisor agent", detail: "Plans the extraction and delegates" },
+    { label: "Sub-agents", detail: "Specialised extractors, configured in YAML" },
+    { label: "Selective-page Vision LLM", detail: "Used only on the pages that need it" },
+    { label: "Structured output", detail: "Validated lease fields" },
+  ],
+  results: [
+    { value: "90%+", label: "Accuracy across document types" },
+    { value: "100+", label: "Document types handled" },
+    { value: "85%", label: "On a UK lease benchmark" },
+  ],
+  highlights: [
+    "Supervisor and sub-agent design configured in YAML, so new document types are added without rewriting code.",
+    "The Vision LLM runs on selected pages only, which keeps cost and latency down.",
+  ],
+  stack: ["Python", "LangGraph", "Vision LLMs", "Pydantic", "YAML"],
+};
+
+const knowledgeCase: CaseStudy = {
+  slug: "knowledge-search",
+  name: "Knowledge Management & Semantic Search",
+  tagline: "Making years of support history searchable",
+  category: "AlgoLeap · RAG & Search",
+  repoNote: "Client work: code is confidential",
+  problem:
+    "Support teams kept solving the same problems again because years of tickets and cases could not be searched by meaning. The goal was to group similar issues automatically and let people find past answers in seconds.",
+  flow: [
+    { label: "Tickets and cases", detail: "IT tickets and 2+ years of Salesforce cases" },
+    { label: "Embeddings", detail: "Text turned into vectors" },
+    { label: "HDBSCAN clustering", detail: "Similar issues grouped automatically" },
+    { label: "Vector stores", detail: "ChromaDB refreshed every 15 minutes, FAISS index" },
+    { label: "Semantic search", detail: "Find past answers by meaning" },
+  ],
+  results: [
+    { value: "97.6%", label: "Ticket cluster coverage" },
+    { value: "15 min", label: "ChromaDB refresh cycle" },
+    { value: "5x", label: "Faster ingestion" },
+  ],
+  highlights: [
+    "HDBSCAN clustering places 97.6% of IT tickets into meaningful groups.",
+    "Ingestion scaled 5x for FAISS search over 2+ years of Salesforce cases.",
+  ],
+  stack: ["Python", "HDBSCAN", "ChromaDB", "FAISS", "Salesforce"],
+};
 
 export const experience: Role[] = [
   {
@@ -66,19 +233,23 @@ export const experience: Role[] = [
     points: [
       {
         heading: "Enterprise AI Gateway Security & Governance",
-        text: "Microsoft Presidio PII guardrails, prompt-injection defence, Trivy / Syft / cosign supply-chain audits and a v1 STRIDE threat model for an enterprise AI gateway.",
+        text: "Presidio PII guardrails, prompt-injection defence, Trivy / Syft / cosign supply-chain audits and a v1 STRIDE threat model for an enterprise AI gateway.",
+        caseStudy: gatewayCase,
       },
       {
         heading: "EU PPWR Compliance Platform",
-        text: "Solo-architected and forward-deployed a 10-module platform with a sub-2s six-pillar compliance engine, Claude Sonnet schema and column mapping for SAP S/4HANA and Oracle NetSuite across thousands of SKUs, automated DocuSign Annex VII/VIII dossiers and EPR tracking across 27 countries.",
+        text: "Solo-architected and forward-deployed a 10-module platform with a sub-2s six-pillar engine, Claude Sonnet schema mapping for SAP S/4HANA and Oracle NetSuite, DocuSign Annex VII/VIII dossiers and 27-country EPR tracking.",
+        caseStudy: ppwrCase,
       },
       {
         heading: "Multi-Agent Lease Extraction",
-        text: "Supervisor and sub-agent pipeline configured in YAML, reaching 90%+ accuracy across 100+ document types and 85% on a UK lease benchmark, with selective-page Vision LLM calls to keep cost down.",
+        text: "Supervisor and sub-agent pipeline in YAML reaching 90%+ accuracy across 100+ document types and 85% on a UK lease benchmark, with selective-page Vision LLM calls.",
+        caseStudy: leaseCase,
       },
       {
         heading: "Knowledge Management & Semantic Search",
-        text: "HDBSCAN clustering of IT tickets at 97.6% coverage, refreshing ChromaDB every 15 minutes, and FAISS search over 2+ years of Salesforce cases with 5x faster ingestion.",
+        text: "HDBSCAN ticket clustering at 97.6% coverage refreshing ChromaDB every 15 minutes, and FAISS search over 2+ years of Salesforce cases with 5x faster ingestion.",
+        caseStudy: knowledgeCase,
       },
     ],
     tags: ["Claude", "LangGraph", "Presidio", "ChromaDB", "FAISS", "FastAPI", "Trivy", "STRIDE"],
@@ -88,7 +259,7 @@ export const experience: Role[] = [
     company: "Chirpn IT Solutions",
     period: "Feb 2025 – May 2025",
     points: [{ text: "Built custom PHP / WordPress plugins and themes, and fixed stability issues on client sites." }],
-    tags: ["PHP", "WordPress"],
+    tags: ["PHP", "WordPress", "JavaScript"],
   },
   {
     title: "Flutter App Developer",
@@ -219,37 +390,70 @@ export const projects: Project[] = [
 ];
 
 export const stack: StackGroup[] = [
-  { label: "Languages", items: ["Python", "C++", "TypeScript", "JavaScript", "SQL"] },
+  { label: "Languages", items: ["Python", "C++", "TypeScript", "JavaScript", "SQL", "Dart", "PHP"] },
   {
     label: "GenAI & Agents",
-    items: ["Claude", "GPT-4o", "Vision LLMs", "LangGraph", "CrewAI", "LangChain", "LlamaIndex", "MCP"],
+    items: ["Claude", "GPT-4o", "Vision LLMs", "LangGraph", "CrewAI", "LangChain", "LlamaIndex", "MCP", "Ollama"],
   },
   {
     label: "RAG & Evals",
-    items: ["ChromaDB", "FAISS", "BM25 + RRF", "HDBSCAN", "RAGAS", "DeepEval", "Langfuse"],
+    items: ["ChromaDB", "FAISS", "pgvector", "BM25 + RRF", "HDBSCAN", "RAGAS", "DeepEval", "Langfuse"],
   },
   {
-    label: "Security & Infra",
+    label: "AI Security & Governance",
     items: [
       "Microsoft Presidio",
+      "Prompt-injection defence",
       "OWASP LLM Top 10",
       "STRIDE",
       "NIST AI RMF",
-      "FastAPI",
-      "Pydantic",
-      "PostgreSQL",
-      "Redis",
-      "Docker",
-      "Kubernetes",
+      "Trivy",
+      "Syft (SBOMs)",
+      "cosign",
     ],
+  },
+  { label: "Backend & Data", items: ["FastAPI", "Pydantic", "PostgreSQL", "Redis", "REST APIs"] },
+  {
+    label: "DevOps & Tooling",
+    items: ["Docker", "Docker Compose", "Kubernetes", "Helm", "GitHub Actions", "Linux", "Git"],
+  },
+  {
+    label: "Enterprise Integrations",
+    items: ["SAP S/4HANA (IDoc)", "Oracle NetSuite (REST)", "Salesforce", "DocuSign", "Google Places API"],
+  },
+  { label: "App & Web", items: ["React", "Flutter", "WordPress", "REST API integration"] },
+];
+
+export const hobbies: Hobby[] = [
+  {
+    title: "Football",
+    icon: "football",
+    description: "On the pitch whenever I can get a game together. Teamwork and quick decisions carry straight over to work.",
+  },
+  {
+    title: "Valorant",
+    icon: "valorant",
+    description: "Ranked lobbies with friends. Good comms, clear calls and staying calm in clutch rounds.",
+  },
+  {
+    title: "Singing",
+    icon: "singing",
+    description: "Singing is how I switch off after a long build day.",
+  },
+  {
+    title: "Guitar",
+    icon: "guitar",
+    description: "Acoustic guitar, usually with a song to sing along to.",
   },
 ];
 
 export const sections = [
   { id: "about", label: "About" },
+  { id: "capabilities", label: "What I do" },
   { id: "experience", label: "Experience" },
   { id: "projects", label: "Projects" },
   { id: "stack", label: "Stack" },
+  { id: "hobbies", label: "Off the keyboard" },
 ] as const;
 
 export type SectionId = (typeof sections)[number]["id"];

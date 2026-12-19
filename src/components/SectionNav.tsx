@@ -8,19 +8,46 @@ export default function SectionNav() {
   const [active, setActive] = useState<SectionId>("about");
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(entry.target.id as SectionId);
+    const els = sections
+      .map(({ id }) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    const visible = new Set<HTMLElement>();
+    let frame = 0;
+
+    // Active = the last on-screen section whose top has passed 45% of the
+    // viewport; at the very bottom of the page it is always the last section.
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        if (atBottom) {
+          setActive(els[els.length - 1].id as SectionId);
+          return;
         }
-      },
-      { rootMargin: "-40% 0px -55% 0px" },
-    );
-    for (const { id } of sections) {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    }
-    return () => observer.disconnect();
+        const line = window.innerHeight * 0.45;
+        let current: HTMLElement | undefined;
+        for (const el of els) {
+          if (visible.has(el) && el.getBoundingClientRect().top <= line) current = el;
+        }
+        if (current) setActive(current.id as SectionId);
+      });
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target as HTMLElement);
+        else visible.delete(entry.target as HTMLElement);
+      }
+      update();
+    });
+    for (const el of els) observer.observe(el);
+    window.addEventListener("scroll", update, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+    };
   }, []);
 
   return (
