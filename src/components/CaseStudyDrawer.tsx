@@ -78,7 +78,7 @@ export default function CaseStudyDrawer({
             role="dialog"
             aria-modal="true"
             aria-labelledby="case-study-title"
-            className="absolute inset-y-0 right-0 flex w-full flex-col border-l border-white/8 bg-surface shadow-2xl shadow-black/60 sm:max-w-xl"
+            className="absolute inset-y-0 right-0 flex w-full flex-col border-l border-white/8 bg-surface shadow-2xl shadow-black/60 sm:max-w-2xl"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
@@ -113,7 +113,7 @@ export default function CaseStudyDrawer({
                 )}
               </p>
 
-              <div className="mt-8 aspect-[16/10] overflow-hidden rounded-xl border border-white/8">
+              <div className={`mt-8 overflow-hidden rounded-xl border border-white/8 ${project.preview ? "aspect-[16/10]" : ""}`}>
                 <ProjectPreview project={project} />
               </div>
 

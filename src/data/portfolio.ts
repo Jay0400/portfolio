@@ -13,6 +13,33 @@ export interface Metric {
   label: string;
 }
 
+// Architecture diagrams: nodes sit on a 5-column (col 0-4) × 3-row (row 0-2) grid; fractions are fine.
+// Edges with a `step` animate in that order (same step = at the same time); edges without one are dashed side paths.
+export type NodeKind = "input" | "process" | "guard" | "store" | "human" | "external" | "output" | "block";
+
+export interface DiagramNode {
+  id: string;
+  label: string;
+  sub?: string;
+  col: number;
+  row: number;
+  kind?: NodeKind;
+}
+
+export interface DiagramEdge {
+  from: string;
+  to: string;
+  label?: string;
+  step?: number;
+  /** Force the line to leave sideways ("h") or from the top/bottom ("v"). */
+  dir?: "h" | "v";
+}
+
+export interface Diagram {
+  nodes: DiagramNode[];
+  edges: DiagramEdge[];
+}
+
 // Shared shape for anything that opens in the case-study drawer.
 export interface CaseStudy {
   slug: string;
@@ -24,6 +51,7 @@ export interface CaseStudy {
   preview?: string;
   problem: string;
   flow: FlowStep[];
+  diagram?: Diagram;
   results?: Metric[];
   highlights: string[];
   stack: string[];
@@ -134,6 +162,31 @@ const gatewayCase: CaseStudy = {
     { label: "Inspect output", detail: "PII and policy checks on the reply" },
     { label: "Record", detail: "Audit log of every request" },
   ],
+  diagram: {
+    nodes: [
+      { id: "app", label: "Team app", sub: "Scoped API key", col: 0, row: 1, kind: "input" },
+      { id: "id", label: "Identify", sub: "Who is calling", col: 1, row: 0, kind: "guard" },
+      { id: "auth", label: "Authorise", sub: "Models · limits", col: 2, row: 0, kind: "guard" },
+      { id: "in", label: "Inspect input", sub: "PII · injection", col: 3, row: 0, kind: "guard" },
+      { id: "route", label: "Route", sub: "Approved only", col: 4, row: 0 },
+      { id: "llm", label: "LLM provider", sub: "Approved models", col: 4, row: 2, kind: "external" },
+      { id: "out", label: "Inspect output", sub: "PII · policy", col: 3, row: 2, kind: "guard" },
+      { id: "rec", label: "Record", sub: "Audit log", col: 2, row: 2, kind: "store" },
+      { id: "deny", label: "Blocked", sub: "401 · 403 · 429", col: 2, row: 1, kind: "block" },
+    ],
+    edges: [
+      { from: "app", to: "id", step: 0 },
+      { from: "id", to: "auth", step: 1 },
+      { from: "auth", to: "in", step: 2 },
+      { from: "in", to: "route", step: 3 },
+      { from: "route", to: "llm", step: 4 },
+      { from: "llm", to: "out", step: 5 },
+      { from: "out", to: "rec", step: 6 },
+      { from: "rec", to: "app", label: "safe reply", step: 7 },
+      { from: "auth", to: "deny" },
+      { from: "in", to: "deny", dir: "v" },
+    ],
+  },
   highlights: [
     "Input and output PII guardrails with Microsoft Presidio plus custom regex recognisers.",
     "Supply-chain audit of the container images and Helm chart: Trivy vulnerability and secret scans, Syft SBOMs and cosign signature checks, triaged into a findings register and a clearance decision.",
@@ -158,6 +211,25 @@ const ppwrCase: CaseStudy = {
     { label: "Dossiers", detail: "Annex VII / VIII documents signed through DocuSign" },
     { label: "EPR tracking", detail: "Producer responsibility across 27 countries" },
   ],
+  diagram: {
+    nodes: [
+      { id: "sap", label: "SAP S/4HANA", sub: "IDoc", col: 0, row: 0, kind: "external" },
+      { id: "ns", label: "NetSuite", sub: "REST", col: 0, row: 2, kind: "external" },
+      { id: "map", label: "LLM mapping", sub: "Columns → model", col: 1, row: 1 },
+      { id: "rules", label: "Rules engine", sub: "6 pillars · <2s", col: 2, row: 1, kind: "guard" },
+      { id: "dos", label: "Dossiers", sub: "Annex VII / VIII", col: 3, row: 0 },
+      { id: "sign", label: "DocuSign", sub: "Signed", col: 4, row: 0, kind: "output" },
+      { id: "epr", label: "EPR tracking", sub: "27 countries", col: 3, row: 2, kind: "store" },
+    ],
+    edges: [
+      { from: "sap", to: "map", step: 0 },
+      { from: "ns", to: "map", step: 0 },
+      { from: "map", to: "rules", step: 1 },
+      { from: "rules", to: "dos", step: 2 },
+      { from: "rules", to: "epr", step: 2 },
+      { from: "dos", to: "sign", step: 3 },
+    ],
+  },
   results: [
     { value: "<2s", label: "Six-pillar compliance check" },
     { value: "10", label: "Platform modules" },
@@ -186,6 +258,27 @@ const leaseCase: CaseStudy = {
     { label: "Selective-page Vision LLM", detail: "Used only on the pages that need it" },
     { label: "Structured output", detail: "Validated lease fields" },
   ],
+  diagram: {
+    nodes: [
+      { id: "doc", label: "Lease document", sub: "100+ types", col: 0, row: 1, kind: "input" },
+      { id: "sup", label: "Supervisor", sub: "Plans · delegates", col: 1, row: 1 },
+      { id: "a", label: "Sub-agent", sub: "YAML config", col: 2, row: 0 },
+      { id: "b", label: "Sub-agent", sub: "YAML config", col: 2, row: 1 },
+      { id: "vis", label: "Vision LLM", sub: "Selected pages", col: 2, row: 2 },
+      { id: "val", label: "Validation", sub: "Pydantic", col: 3, row: 1, kind: "guard" },
+      { id: "out", label: "Lease fields", sub: "Structured", col: 4, row: 1, kind: "output" },
+    ],
+    edges: [
+      { from: "doc", to: "sup", step: 0 },
+      { from: "sup", to: "a", step: 1 },
+      { from: "sup", to: "b", step: 1 },
+      { from: "sup", to: "vis", step: 1 },
+      { from: "a", to: "val", step: 2 },
+      { from: "b", to: "val", step: 2 },
+      { from: "vis", to: "val", step: 2 },
+      { from: "val", to: "out", step: 3 },
+    ],
+  },
   results: [
     { value: "90%+", label: "Accuracy across document types" },
     { value: "100+", label: "Document types handled" },
@@ -213,6 +306,26 @@ const knowledgeCase: CaseStudy = {
     { label: "Vector stores", detail: "ChromaDB refreshed every 15 minutes, FAISS index" },
     { label: "Semantic search", detail: "Find past answers by meaning" },
   ],
+  diagram: {
+    nodes: [
+      { id: "it", label: "IT tickets", col: 0, row: 0, kind: "input" },
+      { id: "sf", label: "Salesforce", sub: "2+ years of cases", col: 0, row: 2, kind: "external" },
+      { id: "emb", label: "Embeddings", sub: "Text → vectors", col: 1, row: 1 },
+      { id: "clu", label: "HDBSCAN", sub: "Auto clusters", col: 2, row: 0 },
+      { id: "vec", label: "Vector stores", sub: "ChromaDB · FAISS", col: 2, row: 2, kind: "store" },
+      { id: "search", label: "Semantic search", sub: "By meaning", col: 3, row: 1 },
+      { id: "ans", label: "Answers", sub: "Similar past fixes", col: 4, row: 1, kind: "output" },
+    ],
+    edges: [
+      { from: "it", to: "emb", step: 0 },
+      { from: "sf", to: "emb", step: 0 },
+      { from: "emb", to: "clu", step: 1 },
+      { from: "emb", to: "vec", label: "every 15 min", step: 1 },
+      { from: "clu", to: "search", step: 2 },
+      { from: "vec", to: "search", step: 2 },
+      { from: "search", to: "ans", step: 3 },
+    ],
+  },
   results: [
     { value: "97.6%", label: "Ticket cluster coverage" },
     { value: "15 min", label: "ChromaDB refresh cycle" },
@@ -288,6 +401,25 @@ export const projects: Project[] = [
       { label: "Taste graph", detail: "PostgreSQL + pgvector" },
       { label: "Your picks", detail: "\"Why this\" reason + a stretch pick" },
     ],
+    diagram: {
+      nodes: [
+        { id: "shot", label: "UPI screenshot", sub: "On-device filter", col: 0, row: 1, kind: "input" },
+        { id: "llm", label: "LLM parser", sub: "Multimodal", col: 1, row: 1 },
+        { id: "match", label: "Venue match", sub: "Fuzzy match", col: 2, row: 1 },
+        { id: "places", label: "Google Places", col: 2, row: 0, kind: "external" },
+        { id: "you", label: "You confirm", sub: "When unsure", col: 2, row: 2, kind: "human" },
+        { id: "graph", label: "Taste graph", sub: "pgvector", col: 3, row: 1, kind: "store" },
+        { id: "picks", label: "Your picks", sub: "Why this + stretch", col: 4, row: 1, kind: "output" },
+      ],
+      edges: [
+        { from: "shot", to: "llm", step: 0 },
+        { from: "llm", to: "match", step: 1 },
+        { from: "places", to: "match" },
+        { from: "match", to: "you" },
+        { from: "match", to: "graph", step: 2 },
+        { from: "graph", to: "picks", step: 3 },
+      ],
+    },
     highlights: [
       "Privacy by design for India's DPDP Act: filtering happens on the device and only food spend is kept.",
       "Entity resolution turns messy UPI merchant strings into real venues.",
@@ -311,6 +443,25 @@ export const projects: Project[] = [
       { label: "TR backend", detail: "Internal network, no route out" },
       { label: "Audit trail", detail: "Append-only, hash-chained" },
     ],
+    diagram: {
+      nodes: [
+        { id: "agent", label: "AI agent", sub: "Email · trades · files", col: 0, row: 1, kind: "input" },
+        { id: "gw", label: "AI gateway", sub: "Detect · prevent", col: 1, row: 1, kind: "guard" },
+        { id: "hold", label: "Approval", sub: "Held for a human", col: 1, row: 0, kind: "human" },
+        { id: "pol", label: "Policy checks", sub: "Allow-list · PII", col: 2, row: 1, kind: "guard" },
+        { id: "scope", label: "Member scope", sub: "Own data only", col: 3, row: 0, kind: "guard" },
+        { id: "tr", label: "TR backend", sub: "No route out", col: 4, row: 1, kind: "store" },
+        { id: "audit", label: "Audit trail", sub: "Hash-chained", col: 3, row: 2, kind: "store" },
+      ],
+      edges: [
+        { from: "agent", to: "gw", step: 0 },
+        { from: "gw", to: "hold", label: "risky action" },
+        { from: "gw", to: "pol", step: 1 },
+        { from: "pol", to: "scope", step: 2 },
+        { from: "pol", to: "audit", step: 2 },
+        { from: "scope", to: "tr", step: 3 },
+      ],
+    },
     highlights: [
       "Deny-by-default tool access, with each agent kept to its own member's data and ticket.",
       "Risky actions such as submissions and outgoing replies wait for a person to approve that exact action.",
@@ -334,6 +485,26 @@ export const projects: Project[] = [
       { label: "Local LLM", detail: "Answers with citations" },
       { label: "Audit log", detail: "Immutable record of every request" },
     ],
+    diagram: {
+      nodes: [
+        { id: "user", label: "User session", sub: "Tenant · role", col: 0, row: 1, kind: "input" },
+        { id: "pii", label: "PII gateway", sub: "Presidio", col: 1, row: 1, kind: "guard" },
+        { id: "bm25", label: "BM25", sub: "ParadeDB", col: 2, row: 0, kind: "store" },
+        { id: "vec", label: "Vector search", sub: "pgvector", col: 2, row: 2, kind: "store" },
+        { id: "rrf", label: "RRF fusion", sub: "Hybrid rank", col: 3, row: 1 },
+        { id: "llm", label: "Local LLM", sub: "Cited answer", col: 4, row: 1, kind: "output" },
+        { id: "audit", label: "Audit log", sub: "Immutable", col: 4, row: 2, kind: "store" },
+      ],
+      edges: [
+        { from: "user", to: "pii", step: 0 },
+        { from: "pii", to: "bm25", step: 1 },
+        { from: "pii", to: "vec", step: 1 },
+        { from: "bm25", to: "rrf", step: 2 },
+        { from: "vec", to: "rrf", step: 2 },
+        { from: "rrf", to: "llm", step: 3 },
+        { from: "llm", to: "audit", step: 4 },
+      ],
+    },
     highlights: [
       "One enforcement point: a test fails the build if any other module reads the chunks table.",
       "BM25 and vectors live in one PostgreSQL database (ParadeDB + pgvector), so one access filter covers both.",
@@ -357,6 +528,25 @@ export const projects: Project[] = [
       { label: "CI gate", detail: "GitHub Actions thresholds" },
       { label: "Evidence pack", detail: "Mapped to NIST AI RMF" },
     ],
+    diagram: {
+      nodes: [
+        { id: "q", label: "Quality evals", sub: "Test suites", col: 0, row: 0, kind: "input" },
+        { id: "o", label: "OWASP probes", sub: "LLM Top 10", col: 0, row: 2, kind: "input" },
+        { id: "run", label: "Harness runner", sub: "Sends prompts", col: 1, row: 1 },
+        { id: "app", label: "Target app", sub: "LLM under test", col: 2, row: 1, kind: "external" },
+        { id: "score", label: "Scorers", sub: "Rules + LLM judge", col: 3, row: 1 },
+        { id: "gate", label: "CI gate", sub: "GitHub Actions", col: 4, row: 0, kind: "guard" },
+        { id: "ev", label: "Evidence pack", sub: "NIST AI RMF", col: 4, row: 2, kind: "output" },
+      ],
+      edges: [
+        { from: "q", to: "run", step: 0 },
+        { from: "o", to: "run", step: 0 },
+        { from: "run", to: "app", step: 1 },
+        { from: "app", to: "score", step: 2 },
+        { from: "score", to: "gate", step: 3 },
+        { from: "score", to: "ev", step: 3 },
+      ],
+    },
     highlights: [
       "Red-team probes mapped to the OWASP LLM Top 10.",
       "Regression gate blocks a merge when scores fall below thresholds.",
@@ -380,6 +570,27 @@ export const projects: Project[] = [
       { label: "Adjudicator agent", detail: "Decision + rationale" },
       { label: "Confidence gate", detail: "Low confidence goes to human review" },
     ],
+    diagram: {
+      nodes: [
+        { id: "claim", label: "Claim", sub: "Submitted", col: 0, row: 0.5, kind: "input" },
+        { id: "in", label: "Intake", sub: "Extract · validate", col: 1, row: 0.5 },
+        { id: "cov", label: "Coverage", sub: "Policy rules", col: 2, row: 0.5 },
+        { id: "fr", label: "Fraud & risk", sub: "Anomaly signals", col: 3, row: 0.5 },
+        { id: "adj", label: "Adjudicator", sub: "Decision + why", col: 4, row: 0.5 },
+        { id: "gate", label: "Confidence", sub: "Gate", col: 4, row: 1.6, kind: "guard" },
+        { id: "dec", label: "Decision", sub: "High confidence", col: 3, row: 1.6, kind: "output" },
+        { id: "hum", label: "Human review", sub: "Low confidence", col: 4, row: 2.4, kind: "human" },
+      ],
+      edges: [
+        { from: "claim", to: "in", step: 0 },
+        { from: "in", to: "cov", step: 1 },
+        { from: "cov", to: "fr", step: 2 },
+        { from: "fr", to: "adj", step: 3 },
+        { from: "adj", to: "gate", step: 4 },
+        { from: "gate", to: "dec", step: 5 },
+        { from: "gate", to: "hum" },
+      ],
+    },
     highlights: [
       "Typed Pydantic schemas between agents, so every hand-off is validated.",
       "Every agent output is written to an audit log.",

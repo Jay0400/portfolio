@@ -8,8 +8,8 @@ import { useCanHover } from "@/lib/useCanHover";
 import CaseStudyDrawer from "./CaseStudyDrawer";
 import ProjectPreview from "./ProjectPreview";
 
-const CARD_W = 360;
-const CARD_H = 240;
+const CARD_W = 440;
+const CARD_H = 267;
 const GAP = 48;
 
 function statusText(project: Project) {
